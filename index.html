@@ -35,15 +35,30 @@
             box-shadow: 0 0 40px rgba(0, 0, 0, 0.8); overflow: hidden;
         }
 
-        /* 頂部 HUD */
+        /* 頂部 HUD - 參考 Path of Kings 排版：血條全寬置頂，資訊列緊湊橫排 */
         .hud-top { 
-            padding: 10px; background: #221a24; border-bottom: 4px solid #000; 
-            display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 10; 
+            padding: 8px 10px; background: linear-gradient(180deg, #221a24 0%, #1a1419 100%); 
+            border-bottom: 3px solid #000; z-index: 10; 
         }
-        .stat-bar { background: #000; border: 2px solid #fff; height: 18px; position: relative; overflow: hidden; }
-        .stat-fill { height: 100%; width: 100%; transition: width 0.1s ease; background: #a62626; }
-        .stat-text { position: absolute; width: 100%; text-align: center; font-size: 11px; font-weight: bold; line-height: 14px; color: #fff; }
-        .currency-info { display: flex; justify-content: space-between; font-size: 11px; color: #ffd700; grid-column: span 2; margin-top: 2px; }
+        .hud-hp-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+        .hud-hp-icon { font-size: 16px; flex-shrink: 0; }
+        .stat-bar { background: #000; border: 2px solid #fff; height: 18px; position: relative; overflow: hidden; flex: 1; }
+        .stat-fill { height: 100%; width: 100%; transition: width 0.1s ease; background: linear-gradient(90deg, #7a1c1c, #c4302b); }
+        .stat-text { position: absolute; width: 100%; text-align: center; font-size: 11px; font-weight: bold; line-height: 14px; color: #fff; text-shadow: 0 1px 1px #000; }
+        
+        .hud-info-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        .hud-threat { 
+            display: flex; align-items: center; gap: 4px; font-size: 11px; color: #ff8a8a;
+            background: rgba(0,0,0,0.35); border: 1px solid #4a2a2a; border-radius: 3px; padding: 2px 7px;
+            flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .hud-chips { display: flex; gap: 4px; flex-shrink: 0; }
+        .hud-chip {
+            display: flex; align-items: center; gap: 3px; font-size: 11px; color: #ffd700;
+            background: rgba(0,0,0,0.35); border: 1px solid #4a3a1a; border-radius: 3px; padding: 2px 6px;
+            white-space: nowrap;
+        }
+        .hud-chip.villager-chip { color: #8ee08e; border-color: #2a4a2a; }
 
         /* 核心冒險舞台 */
         .main-stage { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
@@ -215,13 +230,12 @@
         .continue-btn { background: #1d5c2e !important; }
         .start-meta-row { display: flex; justify-content: space-between; width: 100%; font-size: 11px; color: #ffd700; margin-bottom: 10px; }
 
-        /* 音樂控制按鈕 */
+        /* 音樂控制按鈕：內聯於血條列右側 */
         .music-toggle {
-            position: absolute; top: 8px; right: 8px; z-index: 30;
-            width: 30px; height: 30px; border-radius: 50%;
-            background: rgba(0,0,0,0.6); border: 1px solid #ffd700; color: #ffd700;
+            width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(0,0,0,0.5); border: 1px solid #ffd700; color: #ffd700;
             display: flex; align-items: center; justify-content: center;
-            font-size: 13px; cursor: pointer;
+            font-size: 10px; cursor: pointer;
         }
         .music-toggle.muted { color: #666; border-color: #666; }
 
@@ -256,26 +270,22 @@
 
         <!-- HUD -->
         <div class="hud-top">
-            <div>
-                <div style="font-size: 11px; margin-bottom: 2px;">❤️ 生命值</div>
+            <div class="hud-hp-row">
+                <span class="hud-hp-icon">❤️</span>
                 <div class="stat-bar"><div id="hp-fill" class="stat-fill"></div><div id="hp-text" class="stat-text">100/100</div></div>
+                <div id="music-toggle" class="music-toggle" onclick="toggleMusic()"><i class="fa-solid fa-music"></i></div>
             </div>
-            <div>
-                <div style="font-size: 11px; margin-bottom: 2px;">🎯 當前威脅</div>
-                <div style="font-size: 11px; font-weight: bold; color:#fff;" id="area-text">準備遠征...</div>
-            </div>
-            <div class="currency-info">
-                <span>🏰 遠征層數: <span id="player-lvl">1</span></span>
-                <span>💰 金幣: <span id="coin-count">0</span></span>
-            </div>
-            <div class="currency-info" style="margin-top: -2px;">
-                <span>🧑‍🌾 已拯救村民: <span id="villager-count">0</span></span>
-                <span></span>
+            <div class="hud-info-row">
+                <div class="hud-threat"><span>🎯</span><span id="area-text">準備遠征...</span></div>
+                <div class="hud-chips">
+                    <div class="hud-chip">🏰<span id="player-lvl">1</span></div>
+                    <div class="hud-chip">💰<span id="coin-count">0</span></div>
+                    <div class="hud-chip villager-chip">🧑‍🌾<span id="villager-count">0</span></div>
+                </div>
             </div>
         </div>
 
         <div id="save-toast" class="save-toast"><i class="fa-solid fa-floppy-disk"></i> 已自動存檔</div>
-        <div id="music-toggle" class="music-toggle" onclick="toggleMusic()"><i class="fa-solid fa-music"></i></div>
 
         <!-- 核心舞台 -->
         <div class="main-stage">
