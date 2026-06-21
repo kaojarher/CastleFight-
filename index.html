@@ -118,10 +118,25 @@
         .pixel-path {
             position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
             width: 480px; height: 50%; pointer-events: none; 
-            background: #704214;
+            background-color: #704214;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                rgba(255,255,255,0.16) 0px,
+                rgba(255,255,255,0.16) 10px,
+                transparent 10px,
+                transparent 46px
+            );
+            background-size: 100% 92px;
+            background-position: 0 0;
             clip-path: polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%); 
             opacity: 0.95; z-index: 2;
+            animation: pathScroll 0.9s linear infinite;
         }
+        @keyframes pathScroll {
+            from { background-position: 0 0; }
+            to { background-position: 0 92px; }
+        }
+        .pixel-path.paused { animation-play-state: paused; }
 
         /* 魔物 HUD */
         .enemy-hud {
@@ -666,7 +681,7 @@
             if (!gameState.isPlaying || gameState.inTown) return;
 
             const e = gameState.enemy;
-            let speedIncrement = ((e.tier === 'elite') ? 0.7 : 0.4) + (gameState.kills * 0.012);
+            let speedIncrement = (e.tier === 'elite') ? 0.7 : 0.4;
             
             if (e.progress < 85) {
                 e.progress += speedIncrement;
