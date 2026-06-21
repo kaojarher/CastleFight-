@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>不休古堡：遠征像素版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    
+    <style>
+        :root {
+            --bg-wood: #a03a2b; 
+            --text-gold: #fcee21; 
+            --rarity-0: #ffffff;
+            --rarity-1: #3498db;
+            --rarity-2: #9b59b6;
+            --rarity-3: #ff9f43;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        
+        body { 
+            background-color: #050507; 
+            font-family: 'DotGothic16', monospace; 
+            color: #ffffff; 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; overflow: hidden; 
+        }
+
+        .game-container {
+            width: 100%; max-width: 420px; height: 100vh; max-height: 800px;
+            background: #111116;
+            border: 6px solid #000; position: relative; display: flex; flex-direction: column;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8); overflow: hidden;
+        }
+
+        /* 頂部 HUD */
+        .hud-top { 
+            padding: 10px; background: #221a24; border-bottom: 4px solid #000; 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 10; 
+        }
+        .stat-bar { background: #000; border: 2px solid #fff; height: 18px; position: relative; overflow: hidden; }
+        .stat-fill { height: 100%; width: 100%; transition: width 0.1s ease; background: #a62626; }
+        .stat-text { position: absolute; width: 100%; text-align: center; font-size: 11px; font-weight: bold; line-height: 14px; color: #fff; }
+        .currency-info { display: flex; justify-content: space-between; font-size: 11px; color: #ffd700; grid-column: span 2; margin-top: 2px; }
+
+        /* 核心冒險舞台 */
+        .main-stage { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+        .battle-view, .town-view { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; }
+        
+        /* 基礎背景 */
+        .battle-view {
+            cursor: pointer;
+            background: linear-gradient(to bottom, 
+                #52a3ff 0%, #52a3ff 50%, 
+                #38761d 50%, #38761d 100%
+            );
+            position: relative;
+        }
+
+        /* 古堡環境複合體：整合古堡與高聳王座地基 */
+        .env-castle-complex {
+            position: absolute; 
+            width: 100%; 
+            top: 15%; 
+            pointer-events: none; 
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 古堡本體 */
+        .castle-main { font-size: 55px; letter-spacing: -5px; line-height: 1; text-shadow: 0px 6px 4px rgba(0,0,0,0.45); text-align: center; z-index: 3; margin-bottom: -8px; }
+        
+        /* 城堡基座周圍的遠景樹林 */
+        .castle-base-forest { display: flex; flex-direction: column; align-items: center; margin-top: 0px; z-index: 3; }
+        .forest-far { font-size: 16px; letter-spacing: -2px; opacity: 0.85; }
+        .forest-mid { font-size: 24px; letter-spacing: -3px; margin-top: -8px; opacity: 0.95; }
+        .forest-near { font-size: 32px; letter-spacing: -4px; margin-top: -10px; }
+
+        /* 拉高並連結古堡的梯形山丘綠地 */
+        .env-trapezoid-mountain {
+            width: 480px; 
+            height: 260px;            
+            background: #4ea62b;
+            margin-top: -60px;        
+            clip-path: polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%); 
+            z-index: 1;
+            opacity: 0.95;
+            box-shadow: inset 0 15px 30px rgba(0,0,0,0.2);
+        }
+
+        /* 兩側像素松樹林 */
+        .pixel-trees {
+            position: absolute; top: 45%; width: 100px; height: 50%; pointer-events: none; font-size: 42px; line-height: 0.7; opacity: 0.9; z-index: 3;
+        }
+        #trees-left { left: 5px; text-align: left; }
+        #trees-right { right: 5px; text-align: right; }
+
+        /* 中央延伸道路 */
+        .pixel-path {
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 480px; height: 50%; pointer-events: none; 
+            background: #704214;
+            clip-path: polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%); 
+            opacity: 0.95; z-index: 2;
+        }
+
+        /* 魔物 HUD */
+        .enemy-hud {
+            position: absolute; top: 12px; width: 90%; left: 5%; background: rgba(0,0,0,0.85);
+            padding: 6px; border: 3px solid #000; display: flex; flex-direction: column; gap: 3px; z-index: 9;
+        }
+        .enemy-hp-bar { background: #000; height: 12px; border: 1px solid #fff; overflow: hidden; }
+        #enemy-hp-fill { background: #e74c3c; width: 100%; height: 100%; }
+        #enemy-name { font-size: 13px; font-weight: bold; text-align: center; color: #fff; }
+
+        /* 敵人渲染 */
+        .enemy-render { 
+            font-size: 90px; position: absolute; left: 50%; top: 48%;
+            transform: translate(-50%, -50%) scale(0.2); 
+            transition: transform 0.05s linear, filter 0.1s; z-index: 5; 
+        }
+
+        /* 第一人稱雙手系統 */
+        .hand-container {
+            position: absolute; bottom: 0px; width: 100%; height: 140px;
+            pointer-events: none; z-index: 8;
+        }
+        
+        .left-hand {
+            font-size: 55px; position: absolute; bottom: 10px; left: 20px; transform: scaleX(-1);
+        }
+        
+        .right-weapon {
+            font-size: 72px; position: absolute; bottom: 60px; right: 60px;       
+            transform: rotate(15deg) scaleY(-1); transform-origin: bottom right; 
+            transition: transform 0.08s ease-out; 
+        }
+        
+        /* 連擊動態：由下往上揮砍 */
+        .slash-combo-1 { transform: rotate(-40deg) translate(-50px, -120px) scale(1.15) scaleY(-1); transition: transform 0.03s ease-in; }
+        .slash-combo-2 { transform: rotate(40deg) translate(-90px, -50px) scale(1.15) scaleY(-1); transition: transform 0.03s ease-in; }
+        .slash-combo-3 { transform: rotate(-60deg) translate(-30px, -140px) scale(1.25) scaleY(-1); transition: transform 0.03s ease-in; }
+
+        /* 傷害飄字 */
+        .damage-indicator { position: absolute; font-weight: bold; font-size: 24px; animation: floatUp 0.4s ease-out forwards; pointer-events: none; z-index: 9; text-shadow: 2px 2px #000; }
+        .warning-flash { position: absolute; font-size: 50px; top: 25%; left: 45%; animation: pulse 0.15s infinite alternate; display: none; z-index: 6; text-shadow: 0 0 10px #ff0000; }
+        
+        /* 安全城鎮營地 */
+        .town-view { padding: 15px; background: #1a1512; overflow-y: auto; }
+        .town-title { color: var(--text-gold); font-size: 20px; text-align: center; margin-bottom: 12px; text-shadow: 2px 2px #000; }
+        .town-grid { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        
+        /* 營地卡片與排版 */
+        .town-card { background: #2c1e15; border: 3px solid #000; padding: 10px; color: #fff; display: flex; flex-direction: column; gap: 6px; }
+        .town-npc-header { display: flex; align-items: center; gap: 15px; width: 100%; }
+        
+        /* 【核心修改】將打鐵匠與吧檯小姐 Emoji 放大 3 倍 (由 24px 提升至 72px) */
+        .town-npc-avatar { 
+            font-size: 72px; 
+            line-height: 1; 
+            flex-shrink: 0; 
+            display: inline-block;
+        }
+        .town-npc-body { flex: 1; }
+        .forge-btn-group { display: flex; gap: 6px; }
+
+        .town-card button { background: #5a341a; border: 2px solid #fff; padding: 6px; color: #fff; cursor: pointer; font-family: 'DotGothic16'; font-size: 11px; flex: 1; }
+        .town-card button[disabled] { opacity: 0.4; }
+
+        /* 覆蓋大彈窗 */
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #111116; z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .screen h1 { color: var(--text-gold); font-size: 28px; margin-bottom: 15px; text-shadow: 3px 3px #000; }
+        .btn-class { background: #22222e; border: 3px solid #000; padding: 10px; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; margin-bottom: 8px; font-family: 'DotGothic16'; text-align: left;}
+
+        /* 下方升級控制台 */
+        .bottom-panel { 
+            background: var(--bg-wood); border-top: 4px solid #000; padding: 10px; 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; z-index: 10; 
+        }
+        .btn-upgrade { 
+            background: #802316; border: 3px solid #000; padding: 6px 2px; color: #fff; 
+            display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; 
+            font-family: 'DotGothic16'; font-size: 11px;
+        }
+        .btn-upgrade span:first-child { color: var(--text-gold); font-weight: bold; }
+        .btn-upgrade[disabled] { opacity: 0.4; }
+
+        .action-overlay { position: absolute; bottom: 140px; background: rgba(0,0,0,0.8); padding: 4px; font-size: 11px; border: 2px solid #fff; pointer-events: none; z-index: 9; text-align: center; width: 90%; left: 5%; }
+
+        /* 拯救村民事件 */
+        .villager-event {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 15; display: flex; flex-direction: column; align-items: center; gap: 8px;
+            cursor: pointer; animation: villagerPop 0.25s ease-out;
+        }
+        .villager-event .villager-emoji { font-size: 70px; filter: drop-shadow(0 0 12px #ffd700); animation: villagerShake 0.5s infinite; }
+        .villager-event .villager-bar-wrap { width: 140px; background: #000; border: 2px solid #fff; height: 14px; overflow: hidden; }
+        .villager-event .villager-bar { background: #ffd700; width: 100%; height: 100%; transition: width 0.05s linear; }
+        .villager-event .villager-label { font-size: 11px; background: rgba(0,0,0,0.85); padding: 3px 8px; border: 1px solid #fff; color: #fff; white-space: nowrap; }
+        @keyframes villagerPop { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+        @keyframes villagerShake { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+        /* 存讀檔提示與按鈕 */
+        .save-toast {
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); border: 2px solid var(--text-gold); color: var(--text-gold);
+            font-size: 11px; padding: 4px 10px; z-index: 25; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .save-toast.show { opacity: 1; }
+        .continue-btn { background: #1d5c2e !important; }
+        .start-meta-row { display: flex; justify-content: space-between; width: 100%; font-size: 11px; color: #ffd700; margin-bottom: 10px; }
+
+        /* 音樂控制按鈕 */
+        .music-toggle {
+            position: absolute; top: 8px; right: 8px; z-index: 30;
+            width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(0,0,0,0.6); border: 1px solid #ffd700; color: #ffd700;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; cursor: pointer;
+        }
+        .music-toggle.muted { color: #666; border-color: #666; }
+
+        @keyframes floatUp { 0% { transform: translateY(0) scale(0.9); opacity: 1; } 100% { transform: translateY(-40px) scale(1.1); opacity: 0; } }
+        @keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
+    </style>
+</head>
+<body>
+
+    <div id="game-viewport" class="game-container">
+        <!-- 初始流派選擇 -->
+        <div id="start-screen" class="screen">
+            <h1>不休古堡：遠征記</h1>
+            <p style="font-size: 12px; color:#aaa; margin-bottom: 15px;">- 第一人稱極限洗鍊版 -</p>
+            <div id="continue-block" style="display:none; width:100%; margin-bottom: 12px;">
+                <button class="btn-class continue-btn" onclick="continueGame()" style="justify-content:center;">
+                    <i class="fa-solid fa-floppy-disk"></i>&nbsp; 繼續遠征 (LV.<span id="save-lvl-preview">1</span>)
+                </button>
+                <button onclick="clearSaveData()" style="width:100%; background:none; border:none; color:#888; font-size:10px; text-decoration:underline; cursor:pointer; margin-top:4px;">清除存檔，重新開始</button>
+            </div>
+            <button class="btn-class" onclick="startGame('warrior')"><span>🛡️</span><div><strong>狂暴戰士 (Warrior)</strong><br><span style="font-size:11px; color:#aaa;">高防禦，擅長穩健防守反擊</span></div></button>
+            <button class="btn-class" onclick="startGame('rogue')"><span>🗡️</span><div><strong>敏捷刺客 (Rogue)</strong><br><span style="font-size:11px; color:#aaa;">高爆擊，極限閃避極致撕裂</span></div></button>
+            <button class="btn-class" onclick="startGame('mage')"><span>🔮</span><div><strong>黑暗法師 (Mage)</strong><br><span style="font-size:11px; color:#aaa;">擊殺微吸血，擅長殘血續航</span></div></button>
+        </div>
+
+        <!-- 戰死結算 -->
+        <div id="gameover-screen" class="screen" style="display: none;">
+            <h1 style="color: #ff3333;">你在遠征中戰死</h1>
+            <p id="summary-text" style="margin-bottom: 15px; line-height: 1.6; font-size: 13px; text-align: left;"></p>
+            <button class="btn-class" onclick="location.reload()" style="justify-content: center; width: auto;"><i class="fa-solid fa-rotate-left"></i> 重新集結</button>
+        </div>
+
+        <!-- HUD -->
+        <div class="hud-top">
+            <div>
+                <div style="font-size: 11px; margin-bottom: 2px;">❤️ 生命值</div>
+                <div class="stat-bar"><div id="hp-fill" class="stat-fill"></div><div id="hp-text" class="stat-text">100/100</div></div>
+            </div>
+            <div>
+                <div style="font-size: 11px; margin-bottom: 2px;">🎯 當前威脅</div>
+                <div style="font-size: 11px; font-weight: bold; color:#fff;" id="area-text">準備遠征...</div>
+            </div>
+            <div class="currency-info">
+                <span>🏰 遠征層數: <span id="player-lvl">1</span></span>
+                <span>💰 金幣: <span id="coin-count">0</span></span>
+            </div>
+            <div class="currency-info" style="margin-top: -2px;">
+                <span>🧑‍🌾 已拯救村民: <span id="villager-count">0</span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div id="save-toast" class="save-toast"><i class="fa-solid fa-floppy-disk"></i> 已自動存檔</div>
+        <div id="music-toggle" class="music-toggle" onclick="toggleMusic()"><i class="fa-solid fa-music"></i></div>
+
+        <!-- 核心舞台 -->
+        <div class="main-stage">
+            <!-- 戰鬥場景 -->
+            <div id="battle-view" class="battle-view" onclick="handleStageClick()">
+                
+                <!-- 古堡環境複合體 -->
+                <div class="env-castle-complex">
+                    <div id="bg-castle" class="castle-main">🏰</div>
+                    <div class="castle-base-forest">
+                        <div class="forest-far">🌲🌲🌲</div>
+                        <div class="forest-mid">🌳🌳🌳🌳</div>
+                        <div class="forest-near">🌲🌲🌲🌲🌲</div>
+                    </div>
+                    <div class="env-trapezoid-mountain"></div>
+                </div>
+                
+                <!-- 基礎黃土道路 -->
+                <div class="pixel-path"></div>
+                
+                <!-- 兩側森林 -->
+                <div id="trees-left" class="pixel-trees">🌲🌲<br>🌲🌲<br>🌲🌲<br>🌲🌲</div>
+                <div id="trees-right" class="pixel-trees">🌲🌲<br>🌲🌲<br>🌲🌲<br>🌲🌲</div>
+
+                <div id="enemy-hud" class="enemy-hud">
+                    <div id="enemy-name">加載中...</div>
+                    <div class="enemy-hp-bar"><div id="enemy-hp-fill"></div></div>
+                </div>
+
+                <div id="warning" class="warning-flash">❗</div>
+                <div id="enemy" class="enemy-render">💀</div>
+                <div id="villager-event-container"></div>
+                
+                <!-- 第一人稱雙手裝備列 -->
+                <div class="hand-container">
+                    <div class="left-hand" id="left-fist">✊</div>
+                    <div class="right-weapon" id="weapon">🗡️</div>
+                </div>
+                
+                <div class="action-overlay" id="battle-tip">
+                    點擊連擊！享受三段流暢揮砍 / 出現 ❗ 時看準反擊
+                </div>
+            </div>
+
+            <!-- 城鎮營地 -->
+            <div id="town-view" class="town-view" style="display: none;">
+                <h2 class="town-title">⛺ 前線補給營地</h2>
+                <div class="town-grid">
+                    
+                    <!-- 公會鐵匠卡片 (3倍放大頭像) -->
+                    <div class="town-card">
+                        <div class="town-npc-header">
+                            <span class="town-npc-avatar">👨‍🏭</span>
+                            <div class="town-npc-body">
+                                <span id="wp-name" style="font-size: 13px; font-weight: bold;">鋼刃 +0</span>
+                                <div style="font-size: 11px; color: #aaa; margin-top: 4px;" id="wp-affixes"></div>
+                            </div>
+                        </div>
+                        <div class="forge-btn-group" style="margin-top: 4px;">
+                            <button id="btn-forge" onclick="townAction('forge')">精煉爆傷 💰18</button>
+                            <button id="btn-reroll" onclick="townAction('reroll')">重鑄詞條 💰6</button>
+                        </div>
+                    </div>
+
+                    <!-- 公會酒館卡片 (3倍放大頭像) -->
+                    <div class="town-card" style="flex-direction: row; justify-content: space-between; align-items: center;">
+                        <div class="town-npc-header">
+                            <span class="town-npc-avatar">👩‍🍳</span>
+                            <div class="town-npc-body">
+                                <strong>🍺 公會酒館</strong><br>
+                                <span style="font-size: 11px; color:#bbb;">喝杯麥芽酒恢復全滿</span>
+                            </div>
+                        </div>
+                        <button id="btn-heal" onclick="townAction('heal')" style="max-width: 90px; height: 45px;">暢飲 💰8</button>
+                    </div>
+
+                    <div class="town-card" style="background: #223e15;">
+                        <div><strong>🗺️ 往下個地城推進</strong><br><span style="font-size: 11px; color:#ffd700;" id="next-stage-tip">前行準備</span></div>
+                        <button style="background: #a62626;" onclick="townAction('leave')">出發</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 下方控制升級面板 -->
+        <div class="bottom-panel">
+            <button id="up-atk" class="btn-upgrade" onclick="buyUpgrade('atk', event)">
+                <span>⚔️ 怪力</span><span id="lvl-atk">Lv.1</span><span id="cost-atk">💰10</span>
+            </button>
+            <button id="up-hp" class="btn-upgrade" onclick="buyUpgrade('hp', event)">
+                <span>❤️ 體質</span><span id="lvl-hp">Lv.1</span><span id="cost-hp">💰12</span>
+            </button>
+            <button id="up-spd" class="btn-upgrade" onclick="buyUpgrade('spd', event)">
+                <span>⚡ 感知</span><span id="lvl-spd">Lv.1</span><span id="cost-spd">💰15</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const gameState = {
+            isPlaying: false, inTown: false, class: '', lvl: 1, hp: 100, maxHp: 100, coins: 25, kills: 0,
+            stageIndex: 0, stageKills: 0, 
+            comboStep: 1, villagersSaved: 0,
+            upgrades: { atk: 1, hp: 1, spd: 1 },
+            equipment: {
+                baseName: "破片普通鋼刃", lvl: 0, rarity: 0, 
+                stats: { critRate: 10, parryBonus: 0, goldBonus: 0, bonusHp: 0 }
+            },
+            enemy: { name: '', emoji: '💀', progress: 0, maxHp: 15, hp: 15, isWarning: false, warningWindow: 0, tier: 'normal', bossDodgeCount: 0 }
+        };
+
+        let villagerEvent = { active: false, hp: 100, timerId: null, decayId: null };
+        const SAVE_KEY = 'dungeon_castle_save_v1';
+
+        // ===== 背景音樂系統 (Tone.js 程式生成，無需音檔) =====
+        const musicState = { started: false, muted: false, current: null, synth: null, bass: null, townLoop: null, battleLoop: null };
+
+        const rarityNames = ["【普通】", "【稀有】", "【史詩】", "【傳說】"];
+        const rarityColors = ["var(--rarity-0)", "var(--rarity-1)", "var(--rarity-2)", "var(--rarity-3)"];
+
+        const stagesConfig = [
+            { name: "🌳 遠征詛咒森林", pool: [
+                { name: "迷失像素枯骨", emoji: "💀", tier: "normal" }, { name: "狂暴地獄犬 🌟", emoji: "🐺", tier: "elite" }, { name: "古老城堡暴君 👑", emoji: "👹", tier: "boss" }
+            ]},
+            { name: "🏯 廢墟古堡核心", pool: [
+                { name: "古堡惡靈蝙蝠", emoji: "🦇", tier: "normal" }, { name: "惡魔石像鬼 🌟", emoji: "🗿", tier: "elite" }, { name: "古堡吸血大公 👑", emoji: "🧛", tier: "boss" }
+            ]}
+        ];
+
+        let gameLoopInterval;
+
+        function startGame(selectedClass) {
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.start();
+            }
+
+            gameState.class = selectedClass;
+            gameState.isPlaying = true;
+            document.getElementById('start-screen').style.display = 'none';
+
+            if (selectedClass === 'warrior') { 
+                gameState.maxHp = 150; gameState.upgrades.hp = 3; 
+                gameState.equipment.baseName = "騎士重劍";
+                document.getElementById('weapon').innerText = "🗡️";
+            } else if (selectedClass === 'rogue') { 
+                gameState.upgrades.atk = 2; 
+                gameState.equipment.baseName = "暗影短刃";
+                document.getElementById('weapon').innerText = "⚔️";
+            } else if (selectedClass === 'mage') { 
+                gameState.maxHp = 95; 
+                gameState.equipment.baseName = "元素法杖";
+                document.getElementById('weapon').innerText = "🔮";
+            }
+            gameState.hp = gameState.maxHp;
+
+            rollWeaponAffixes(true); 
+            spawnEnemy();
+            updateUI();
+            gameLoopInterval = setInterval(gameUpdate, 30);
+            saveGame();
+            playBattleMusic();
+        }
+
+        // ===== 存讀檔系統 =====
+        function saveGame() {
+            try {
+                const payload = {
+                    gameState: gameState,
+                    weaponEmoji: document.getElementById('weapon') ? document.getElementById('weapon').innerText : '🗡️',
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+                flashSaveToast();
+            } catch (err) {
+                console.error('存檔失敗:', err);
+            }
+        }
+
+        function flashSaveToast() {
+            const toast = document.getElementById('save-toast');
+            if (!toast) return;
+            toast.classList.add('show');
+            clearTimeout(toast._hideTimer);
+            toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 1200);
+        }
+
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (err) {
+                console.error('讀檔失敗:', err);
+                return null;
+            }
+        }
+
+        // ===== 背景音樂系統 =====
+        function initMusic() {
+            if (musicState.started || typeof Tone === 'undefined') return;
+            musicState.started = true;
+
+            musicState.synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.02, decay: 0.15, sustain: 0.25, release: 0.6 },
+                volume: -14
+            }).toDestination();
+
+            musicState.bass = new Tone.Synth({
+                oscillator: { type: 'sine' },
+                envelope: { attack: 0.05, decay: 0.2, sustain: 0.4, release: 0.8 },
+                volume: -16
+            }).toDestination();
+
+            // 營地：悠閒大調琶音
+            const townMelody = ['C4','E4','G4','B4','C5','B4','G4','E4'];
+            const townBass = ['C2','C2','G2','G2','A2','A2','G2','G2'];
+            let townIdx = 0;
+            musicState.townLoop = new Tone.Loop((time) => {
+                musicState.synth.triggerAttackRelease(townMelody[townIdx % townMelody.length], '4n', time);
+                musicState.bass.triggerAttackRelease(townBass[townIdx % townBass.length], '2n', time);
+                townIdx++;
+            }, '4n');
+
+            // 冒險：小調緊湊節奏，帶一點不安感
+            const battleMelody = ['D4','F4','A4','D5','C5','A4','F4','A4','D4','F4','G4','A4'];
+            const battleBass = ['D2','D2','D2','A1','A1','A1','D2','D2','D2','A1','A1','A1'];
+            let battleIdx = 0;
+            musicState.battleLoop = new Tone.Loop((time) => {
+                musicState.synth.triggerAttackRelease(battleMelody[battleIdx % battleMelody.length], '8n', time);
+                if (battleIdx % 3 === 0) {
+                    musicState.bass.triggerAttackRelease(battleBass[battleIdx % battleBass.length], '4n', time);
+                }
+                battleIdx++;
+            }, '8n');
+
+            Tone.Transport.bpm.value = 100;
+            Tone.Transport.start();
+        }
+
+        function playTownMusic() {
+            if (musicState.muted || typeof Tone === 'undefined') return;
+            initMusic();
+            if (musicState.current === 'town') return;
+            if (musicState.battleLoop) musicState.battleLoop.stop(0);
+            Tone.Transport.bpm.rampTo(90, 1);
+            if (musicState.townLoop) musicState.townLoop.start(0);
+            musicState.current = 'town';
+        }
+
+        function playBattleMusic() {
+            if (musicState.muted || typeof Tone === 'undefined') return;
+            initMusic();
+            if (musicState.current === 'battle') return;
+            if (musicState.townLoop) musicState.townLoop.stop(0);
+            Tone.Transport.bpm.rampTo(112, 1);
+            if (musicState.battleLoop) musicState.battleLoop.start(0);
+            musicState.current = 'battle';
+        }
+
+        function toggleMusic() {
+            musicState.muted = !musicState.muted;
+            const btn = document.getElementById('music-toggle');
+            if (musicState.muted) {
+                btn.classList.add('muted');
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+                if (musicState.townLoop) musicState.townLoop.stop(0);
+                if (musicState.battleLoop) musicState.battleLoop.stop(0);
+                musicState.current = null;
+            } else {
+                btn.classList.remove('muted');
+                btn.innerHTML = '<i class="fa-solid fa-music"></i>';
+                if (gameState.isPlaying) {
+                    gameState.inTown ? playTownMusic() : playBattleMusic();
+                }
+            }
+        }
+
+        function checkForSave() {
+            const data = loadSavedData();
+            const block = document.getElementById('continue-block');
+            if (data && data.gameState && data.gameState.isPlaying !== false) {
+                block.style.display = 'block';
+                document.getElementById('save-lvl-preview').innerText = data.gameState.lvl || 1;
+            } else {
+                block.style.display = 'none';
+            }
+        }
+
+        function continueGame() {
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.start();
+            }
+
+            const data = loadSavedData();
+            if (!data || !data.gameState) return;
+
+            Object.assign(gameState, data.gameState);
+            document.getElementById('start-screen').style.display = 'none';
+
+            const weaponEl = document.getElementById('weapon');
+            if (weaponEl) weaponEl.innerText = data.weaponEmoji || '🗡️';
+
+            if (gameState.inTown) {
+                enterTown();
+            } else {
+                document.getElementById('battle-view').style.display = 'flex';
+                spawnEnemy();
+                playBattleMusic();
+            }
+            updateUI();
+            updateForgePanel();
+            gameLoopInterval = setInterval(gameUpdate, 30);
+        }
+
+        function clearSaveData() {
+            localStorage.removeItem(SAVE_KEY);
+            checkForSave();
+        }
+
+        function rollWeaponAffixes(isInitial = false) {
+            const eq = gameState.equipment;
+            if (!isInitial) {
+                let rand = Math.random();
+                if (rand > 0.93) eq.rarity = 3; 
+                else if (rand > 0.75) eq.rarity = 2; 
+                else if (rand > 0.4) eq.rarity = 1; 
+                else eq.rarity = 0;
+            }
+
+            eq.stats.critRate = 8 + Math.floor(Math.random() * 8);
+            eq.stats.parryBonus = eq.rarity >= 1 ? 15 + Math.floor(Math.random() * 25) : 0;
+            eq.stats.goldBonus = eq.rarity >= 2 ? 10 + Math.floor(Math.random() * 20) : 0;
+            eq.stats.bonusHp = eq.rarity >= 3 ? 30 + Math.floor(Math.random() * 40) : 0;
+            
+            recalculateStats();
+        }
+
+        function recalculateStats() {
+            let baseMax = (gameState.class === 'warrior') ? 150 : ((gameState.class === 'mage') ? 95 : 100);
+            gameState.maxHp = baseMax + (gameState.upgrades.hp - 1) * 20 + gameState.equipment.stats.bonusHp;
+            if (gameState.hp > gameState.maxHp) gameState.hp = gameState.maxHp;
+        }
+
+        function spawnEnemy() {
+            if (gameState.inTown) return;
+            const e = gameState.enemy;
+            const currentStage = stagesConfig[gameState.stageIndex];
+            const monsterData = currentStage.pool[gameState.stageKills];
+            
+            e.name = monsterData.name;
+            e.emoji = monsterData.emoji;
+            e.tier = monsterData.tier;
+            e.progress = 0; e.isWarning = false; e.warningWindow = 0; e.bossDodgeCount = 0;
+
+            let scale = 1 + gameState.kills * 0.22;
+            if (e.tier === 'normal') e.maxHp = Math.floor(15 * scale);
+            if (e.tier === 'elite') e.maxHp = Math.floor(32 * scale);
+            if (e.tier === 'boss') e.maxHp = Math.floor(75 * scale);
+            e.hp = e.maxHp;
+
+            renderEnemyVisual();
+            document.getElementById('warning').style.display = 'none';
+            document.getElementById('enemy-name').innerText = e.name;
+            document.getElementById('enemy-name').style.color = e.tier === 'boss' ? '#e170ff' : (e.tier === 'elite' ? '#ffd700' : '#fff');
+            updateEnemyHpBar();
+        }
+
+        function renderEnemyVisual() {
+            const enemyEl = document.getElementById('enemy');
+            if(!enemyEl) return;
+            enemyEl.innerText = gameState.enemy.emoji; 
+            let baseScale = gameState.enemy.tier === 'boss' ? 0.35 : (gameState.enemy.tier === 'elite' ? 0.25 : 0.15);
+            enemyEl.style.transform = `translate(-50%, -50%) scale(${baseScale + (gameState.enemy.progress / 90) * 1.3})`;
+        }
+
+        function gameUpdate() {
+            if (!gameState.isPlaying || gameState.inTown) return;
+
+            const e = gameState.enemy;
+            let speedIncrement = ((e.tier === 'elite') ? 0.7 : 0.4) + (gameState.kills * 0.012);
+            
+            if (e.progress < 85) {
+                e.progress += speedIncrement;
+            } else if (e.progress >= 85 && !e.isWarning) {
+                e.isWarning = true;
+                document.getElementById('warning').innerText = (e.tier === 'boss') ? `❗ 連擊(${e.bossDodgeCount}/2)` : "❗";
+                document.getElementById('warning').style.display = 'block';
+            } else if (e.isWarning) {
+                let rxWindow = Math.max(10, (30 - gameState.upgrades.spd * 2));
+                e.warningWindow++;
+                if (e.warningWindow > rxWindow) {
+                    playerTakeDamage(Math.floor((10 + gameState.stageIndex * 5) * (e.tier === 'boss' ? 2.5 : 1.2)));
+                    spawnEnemy();
+                }
+            }
+            renderEnemyVisual();
+        }
+
+        function handleStageClick() {
+            if (!gameState.isPlaying || gameState.inTown) return;
+            const e = gameState.enemy;
+            const weaponEl = document.getElementById('weapon');
+
+            let currentClassName = `slash-combo-${gameState.comboStep}`;
+            weaponEl.classList.add(currentClassName);
+            
+            setTimeout(() => {
+                weaponEl.classList.remove(currentClassName);
+            }, 60);
+
+            gameState.comboStep = (gameState.comboStep % 3) + 1;
+
+            if (gameState.class === 'mage') {
+                gameState.hp = Math.min(gameState.maxHp, gameState.hp + 1);
+                updateUI();
+            }
+
+            if (e.isWarning) {
+                if (e.tier === 'boss') {
+                    e.bossDodgeCount++; e.warningWindow = 0;
+                    document.getElementById('warning').innerText = `❗ 連擊(${e.bossDodgeCount}/2)`;
+                    createFloatingText('⚡ 精準格擋!', '#9b59b6');
+                    if (e.bossDodgeCount < 2) return;
+                }
+                createFloatingText('💥 完美反擊!', '#ffd700');
+                dealDamageToEnemy(getAtkPower(true));
+                e.isWarning = false; document.getElementById('warning').style.display = 'none';
+                e.progress = 20; e.warningWindow = 0; e.bossDodgeCount = 0;
+            } else {
+                dealDamageToEnemy(getAtkPower(false));
+            }
+        }
+
+        function getAtkPower(isParry = false) {
+            let base = 5 + gameState.upgrades.atk * 3 + gameState.equipment.lvl * 5;
+            if (isParry) base *= (1.5 + gameState.equipment.stats.parryBonus / 100);
+            if (Math.random() < (gameState.equipment.stats.critRate / 100) || (gameState.class === 'rogue' && isParry)) {
+                createFloatingText('🔥 CRIT!', '#ff9f43');
+                return Math.floor(base * 1.8);
+            }
+            return Math.floor(base);
+        }
+
+        function dealDamageToEnemy(amount) {
+            const e = gameState.enemy;
+            e.hp -= amount;
+            createFloatingText(`-${amount}`, '#ff5555');
+            updateEnemyHpBar();
+
+            document.getElementById('enemy').style.filter = 'brightness(2.5)';
+            setTimeout(() => document.getElementById('enemy').style.filter = 'none', 60);
+
+            if (e.hp <= 0) {
+                gameState.kills++; gameState.stageKills++;
+                let loot = (4 + Math.floor(Math.random() * 4)) * (e.tier === 'boss' ? 5 : (e.tier === 'elite' ? 2 : 1));
+                if (gameState.equipment.stats.goldBonus > 0) loot *= (1 + gameState.equipment.stats.goldBonus / 100);
+                gameState.coins += Math.floor(loot);
+
+                // 拯救村民事件：每次擊殺有 25% 機率觸發（boss 不觸發，避免和進城流程衝突）
+                const shouldTriggerVillager = e.tier !== 'boss' && Math.random() < 0.25;
+
+                if (gameState.stageKills >= 3) {
+                    enterTown();
+                } else {
+                    spawnEnemy();
+                    if (shouldTriggerVillager) {
+                        setTimeout(() => triggerVillagerEvent(), 250);
+                    }
+                }
+                updateUI();
+                saveGame();
+            }
+        }
+
+        function updateEnemyHpBar() {
+            document.getElementById('enemy-hp-fill').style.width = `${Math.max(0, (gameState.enemy.hp / gameState.enemy.maxHp) * 100)}%`;
+        }
+
+        // ===== 拯救村民事件 =====
+        function triggerVillagerEvent() {
+            if (gameState.inTown || !gameState.isPlaying || villagerEvent.active) return;
+
+            villagerEvent.active = true;
+            villagerEvent.hp = 100;
+
+            const container = document.getElementById('villager-event-container');
+            container.innerHTML = `
+                <div class="villager-event" id="villager-el" onclick="rescueVillagerClick(event)">
+                    <div class="villager-label">⛓️ 受困村民！快點擊解救！</div>
+                    <div class="villager-emoji">🧑‍🌾</div>
+                    <div class="villager-bar-wrap"><div class="villager-bar" id="villager-bar"></div></div>
+                </div>
+            `;
+
+            // 時間流逝，太慢就逃跑/被抓走（時限約 4.5 秒）
+            const decayRate = 100 / (4.5 * 20); // 每 50ms 扣的量
+            villagerEvent.decayId = setInterval(() => {
+                villagerEvent.hp -= decayRate;
+                const bar = document.getElementById('villager-bar');
+                if (bar) bar.style.width = `${Math.max(0, villagerEvent.hp)}%`;
+                if (villagerEvent.hp <= 0) {
+                    endVillagerEvent(false);
+                }
+            }, 50);
+        }
+
+        function rescueVillagerClick(event) {
+            event.stopPropagation();
+            if (!villagerEvent.active) return;
+
+            villagerEvent.hp -= 22; // 每次點擊解開一些束縛
+            const el = document.getElementById('villager-el');
+            if (el) {
+                el.style.transform = 'translate(-50%, -50%) scale(1.08)';
+                setTimeout(() => { if(el) el.style.transform = 'translate(-50%, -50%) scale(1)'; }, 60);
+            }
+            createFloatingText('🔓', '#ffd700');
+
+            if (villagerEvent.hp <= 0) {
+                endVillagerEvent(true);
+            } else {
+                const bar = document.getElementById('villager-bar');
+                if (bar) bar.style.width = `${Math.max(0, 100 - (100 - villagerEvent.hp))}%`;
+            }
+        }
+
+        function endVillagerEvent(success) {
+            if (villagerEvent.decayId) clearInterval(villagerEvent.decayId);
+            villagerEvent.active = false;
+
+            const container = document.getElementById('villager-event-container');
+            container.innerHTML = '';
+
+            if (success) {
+                gameState.villagersSaved++;
+                let goldReward = 12 + Math.floor(Math.random() * 13);
+                if (gameState.equipment.stats.goldBonus > 0) goldReward *= (1 + gameState.equipment.stats.goldBonus / 100);
+                goldReward = Math.floor(goldReward);
+                gameState.coins += goldReward;
+                createFloatingText(`🧑‍🌾 +${goldReward}💰`, '#ffd700');
+
+                // 35% 機率額外觸發一次免費詞條重鑄（稀有裝備詞條機率）
+                if (Math.random() < 0.35) {
+                    rollWeaponAffixes(false);
+                    createFloatingText('✨ 村民贈與神秘符文！', '#9b59b6');
+                    updateForgePanel();
+                }
+            } else {
+                createFloatingText('💨 村民逃離了...', '#999');
+            }
+            updateUI();
+            saveGame();
+        }
+
+        function enterTown() {
+            gameState.inTown = true;
+            document.getElementById('battle-view').style.display = 'none';
+            document.getElementById('town-view').style.display = 'flex';
+            document.getElementById('next-stage-tip').innerText = `目標：${stagesConfig[(gameState.stageIndex + 1) % stagesConfig.length].name}`;
+            updateForgePanel();
+            updateUI();
+            playTownMusic();
+        }
+
+        function updateForgePanel() {
+            const eq = gameState.equipment;
+            document.getElementById('wp-name').innerText = `${rarityNames[eq.rarity]}${eq.baseName} +${eq.lvl}`;
+            document.getElementById('wp-name').style.color = rarityColors[eq.rarity];
+
+            let html = `• 基礎爆擊率: +${eq.stats.critRate}%<br>`;
+            if (eq.stats.parryBonus > 0) html += `• 完美反擊傷害: +${eq.stats.parryBonus}%<br>`;
+            if (eq.stats.goldBonus > 0) html += `• 金幣獲得加成: +${eq.stats.goldBonus}%<br>`;
+            if (eq.stats.bonusHp > 0) html += `• 傳說洗鍊生命: +${eq.stats.bonusHp} HP`;
+            document.getElementById('wp-affixes').innerHTML = html;
+        }
+
+        function townAction(action) {
+            if (action === 'forge' && gameState.coins >= 18) {
+                gameState.coins -= 18; gameState.equipment.lvl++; rollWeaponAffixes(false);
+                createFloatingText('⚒️ 精煉成功！', '#ffd700');
+            } else if (action === 'reroll' && gameState.coins >= 6) {
+                gameState.coins -= 6; rollWeaponAffixes(false);
+                createFloatingText('🔮 詞條重新洗鍊！', '#3498db');
+            } else if (action === 'heal' && gameState.coins >= 8) {
+                gameState.coins -= 8; gameState.hp = gameState.maxHp;
+                createFloatingText('❤️ 狀態全滿！', '#26a65b');
+            } else if (action === 'leave') {
+                gameState.inTown = false; gameState.stageKills = 0;
+                gameState.stageIndex = (gameState.stageIndex + 1) % stagesConfig.length;
+                gameState.lvl++;
+                document.getElementById('town-view').style.display = 'none';
+                document.getElementById('battle-view').style.display = 'flex';
+                spawnEnemy();
+                playBattleMusic();
+            }
+            updateForgePanel(); updateUI();
+            saveGame();
+        }
+
+        function playerTakeDamage(amount) {
+            gameState.hp -= amount;
+            createFloatingText(`💥 -${amount} HP`, '#ff3333');
+            if (gameState.hp <= 0) {
+                gameState.hp = 0; gameState.isPlaying = false; clearInterval(gameLoopInterval);
+                if (villagerEvent.decayId) clearInterval(villagerEvent.decayId);
+                villagerEvent.active = false;
+                if (musicState.townLoop) musicState.townLoop.stop(0);
+                if (musicState.battleLoop) musicState.battleLoop.stop(0);
+                musicState.current = null;
+                document.getElementById('summary-text').innerHTML = `
+                    遠征流派: <strong>${gameState.class === 'warrior' ? '戰士' : (gameState.class === 'rogue' ? '刺客' : '法師')}</strong><br>
+                    洗鍊神兵: <span style="color:${rarityColors[gameState.equipment.rarity]}">${rarityNames[gameState.equipment.rarity]}${gameState.equipment.baseName} +${gameState.equipment.lvl}</span><br>
+                    最終遠征層數: <strong>LV. ${gameState.lvl}</strong><br>
+                    斬殺像素魔物: <strong>${gameState.kills} 隻</strong><br>
+                    拯救無辜村民: <strong>${gameState.villagersSaved} 位</strong>
+                `;
+                document.getElementById('gameover-screen').style.display = 'flex';
+                localStorage.removeItem(SAVE_KEY);
+            }
+            updateUI();
+        }
+
+        function createFloatingText(text, color) {
+            const stage = gameState.inTown ? document.getElementById('town-view') : document.getElementById('battle-view');
+            if(!stage) return;
+            const el = document.createElement('div');
+            el.className = 'damage-indicator'; el.innerText = text; el.style.color = color;
+            el.style.left = `calc(40% + ${Math.random() * 30}px)`; el.style.top = `50%`;
+            stage.appendChild(el);
+            setTimeout(() => el.remove(), 400);
+        }
+
+        function buyUpgrade(type, event) {
+            event.stopPropagation();
+            let cost = getUpgradeCost(type);
+            if (gameState.coins >= cost) {
+                gameState.coins -= cost; gameState.upgrades[type]++;
+                if (type === 'hp') recalculateStats(); 
+                updateUI();
+                saveGame();
+            }
+        }
+
+        function getUpgradeCost(type) {
+            return 10 + (gameState.upgrades[type] - 1) * 8;
+        }
+
+        function updateUI() {
+            document.getElementById('hp-fill').style.width = `${(gameState.hp / gameState.maxHp) * 100}%`;
+            document.getElementById('hp-text').innerText = `${gameState.hp}/${gameState.maxHp}`;
+            document.getElementById('area-text').innerText = gameState.inTown ? "⛺ 安全補給營地" : stagesConfig[gameState.stageIndex].name;
+            document.getElementById('player-lvl').innerText = gameState.lvl;
+            document.getElementById('coin-count').innerText = gameState.coins;
+            document.getElementById('villager-count').innerText = gameState.villagersSaved || 0;
+
+            ['atk', 'hp', 'spd'].forEach(type => {
+                let cost = getUpgradeCost(type);
+                document.getElementById(`lvl-${type}`).innerText = `Lv.${gameState.upgrades[type]}`;
+                document.getElementById(`cost-${type}`).innerText = `💰${cost}`;
+                document.getElementById(`up-${type}`).disabled = gameState.coins < cost;
+            });
+
+            if (document.getElementById('btn-forge')) {
+                document.getElementById('btn-forge').disabled = gameState.coins < 18;
+                document.getElementById('btn-reroll').disabled = gameState.coins < 6;
+                document.getElementById('btn-heal').disabled = gameState.coins < 8;
+            }
+        }
+
+        // 頁面載入時檢查是否有存檔可繼續
+        checkForSave();
+    </script>
+</body>
+</html>
